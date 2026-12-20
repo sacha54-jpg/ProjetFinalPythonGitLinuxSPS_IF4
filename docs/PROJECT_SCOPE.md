@@ -6,7 +6,7 @@
 | Repository | https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4 |
 | Team lead | Pierre RANCON (@Pierre-gfp) |
 | Members | Pierre RANCON (@Pierre-gfp), Sacha AUDOUY (@sacha54-jpg), Simon PRIHNENKO (@simprih) |
-| Validation status | ☐ Universe validated by the instructor on __/__/____ |
+| Validation status | Universe validated by the instructor (group assignment list) |
 
 ## 1. Financial question and audience
 
