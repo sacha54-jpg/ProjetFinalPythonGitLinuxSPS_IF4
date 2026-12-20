@@ -9,3 +9,11 @@
 7. *Squash and merge* once CI is green, delete the branch, then `git switch main && git pull`.
 
 Conflict: `git pull origin main` on your branch, resolve between `<<<<<<<`, `=======`, `>>>>>>>`, run `./scripts/check.sh` again, commit, push.
+
+
+## Repository bootstrap (temporary exception)
+
+The CI does not exist until Issue #4 is merged. During this bootstrap phase:
+- the initial commit (`chore: initialize repository`) was pushed directly to the empty `main`, because a PR needs an existing base branch;
+- PR #2 (scope) and the PR for #3 (skeleton) are merged after a manual review only, with `ruff check .` run locally for #3;
+- once #4 is merged, `main` is protected: a PR, one approval and green `lint` and `test` checks are required for every change.
