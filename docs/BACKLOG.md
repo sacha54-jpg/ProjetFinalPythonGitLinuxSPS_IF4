@@ -4,7 +4,7 @@ Flow for every Issue: Issue → branch from an up-to-date `main` → commits →
 
 | # | Issue / PR title | Branch | Developer | Reviewer | Milestone | Depends on |
 |---|---|---|---|---|---|---|
-| 1 | `docs: add project scope and team` | `docs/issue-1-scope` | Pierre | Sacha | M0 | universe validation |
+| 1 | `docs: add project scope and team` | `docs/issue-1-scope` | Pierre | Sacha | M0 | - |
 | 2 | `chore: add repository skeleton` | `chore/issue-2-skeleton` | Pierre | Simon | M1 | 1 |
 | 3 | `ci: add lint and test workflow` | `ci/issue-3-lint-tests` | Simon | Pierre | M1 | 2 |
 | 4 | `feat: add Yahoo Finance provider` | `feature/issue-4-yahoo-provider` | Pierre | Simon | M2 | 3 |
