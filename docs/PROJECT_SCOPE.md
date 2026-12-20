@@ -37,6 +37,7 @@ The NASDAQ-100 is dominated by technology. Comparing two stocks from the same se
 | Frequency | daily (Nasdaq trading days) |
 | Fields | date, open, high, low, close, adj_close, volume |
 | Analysed price | `adj_close` (adjusted for dividends and splits); for the index, adj_close = close |
+| Comparability | ^NDX is a price index (dividends are not reinvested), while ABNB and MAR use dividend-adjusted prices. ABNB pays no dividend and MAR pays a small one, so MAR's gap vs the index is slightly overstated. This is a known limitation, stated in the README and the dashboard notes. |
 | Non-trading days | weekends and US holidays are absent from all three series: no treatment needed |
 | Missing dates | inner join on common dates; no filling (no forward-fill); number of excluded dates is displayed |
 | Quality checks | duplicate date/ticker rows, missing prices, prices ≤ 0: rows removed and counted |
@@ -90,6 +91,8 @@ pip install -r requirements.txt
 | Yahoo unavailable or rate-limited (HTTP 429) | automatic fallback to the snapshot, shown in the terminal and the dashboard |
 | `yfinance` output format changes | normalisation isolated in `yahoo_provider.py`, tested on a MultiIndex DataFrame |
 | Git conflicts | one Issue = one short branch, pull before push, files assigned per Issue |
+
+| Price index vs adjusted prices | limitation documented; results are read as an approximate comparison, not as total-return performance |
 
 External dependencies: pandas, yfinance, dash, plotly, pytest, ruff.
 
