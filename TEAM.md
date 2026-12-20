@@ -2,9 +2,9 @@
 
 | Member | GitHub | Issues developed | Issues reviewed |
 |---|---|---|---|
-| Pierre RANCON | @Pierre-gfp | #1 scope, #2 skeleton, #4 Yahoo provider, #8 pipeline + CLI | #3, #6, #7, #12 |
-| Sacha AUDOUY  | @sacha54-jpg | #6 analytics, #9 Dash chart, #10 Dash controls, #12 release docs | #1, #5, #8, #11 |
-| Simon PRIHNENKO | @simprih | #3 CI, #5 data quality + sample, #7 risk KPIs, #11 SemVer tag | #2, #4, #9, #10 |
+| Pierre RANCON | @Pierre-gfp | #1 scope, #3 skeleton, #5 Yahoo provider, #9 pipeline + CLI | #4, #7, #8, #13 |
+| Sacha AUDOUY | @sacha54-jpg | #7 analytics, #10 Dash chart, #11 Dash controls, #13 release docs | #1, #6, #9, #12 |
+| Simon PRIHNENKO | @simprih | #4 CI, #6 data quality + sample, #8 risk KPIs, #12 SemVer tag | #3, #5, #10, #11 |
 
 ## Working agreement
 - one GitHub account per person, credentials are never shared;
