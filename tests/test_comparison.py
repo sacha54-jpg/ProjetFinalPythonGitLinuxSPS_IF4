@@ -3,7 +3,11 @@ import pytest
 
 from analytics.comparison import (
     align_prices,
+    base_100,
+    cumulative_returns,
+    daily_returns,
     to_wide_prices,
+    total_return,
 )
 from config import TICKERS
 
@@ -30,3 +34,43 @@ def test_align_prices_no_common_date(misaligned_long):
 def test_align_prices_empty():
     with pytest.raises(ValueError):
         align_prices(pd.DataFrame(columns=TICKERS))
+
+
+def test_daily_returns(wide_prices):
+    returns = daily_returns(wide_prices)
+    assert returns.index.equals(wide_prices.index[1:])
+    assert returns["ABNB"].tolist() == pytest.approx([0.10, -0.10, 121 / 99 - 1])
+
+
+def test_base_100(wide_prices):
+    result = base_100(wide_prices)
+    assert (result.iloc[0] == 100).all()
+    assert result.iloc[-1].to_dict() == pytest.approx({"ABNB": 121, "MAR": 120, "NDX": 105})
+
+
+def test_base_100_empty():
+    with pytest.raises(ValueError):
+        base_100(pd.DataFrame(columns=TICKERS))
+
+
+@pytest.mark.parametrize("initial_price", [0.0, -1.0])
+def test_base_100_nonpositive(initial_price):
+    prices = pd.DataFrame(
+        [[100.0, initial_price, 200.0]],
+        columns=TICKERS,
+    )
+    with pytest.raises(ValueError):
+        base_100(prices)
+
+
+def test_cumulative_returns(wide_prices):
+    daily = daily_returns(wide_prices)
+    expected = ((1 + daily).cumprod() - 1) * 100
+    result = cumulative_returns(wide_prices)
+    assert (result.iloc[0] == 0).all()
+    pd.testing.assert_frame_equal(result.iloc[1:], expected)
+
+
+def test_total_return(wide_prices):
+    result = total_return(wide_prices)
+    assert result.to_dict() == pytest.approx({"ABNB": 21, "MAR": 20, "NDX": 5})

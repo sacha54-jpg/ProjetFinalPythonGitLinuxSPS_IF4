@@ -15,3 +15,24 @@ def align_prices(wide: pd.DataFrame):
     if aligned.empty:
         raise ValueError("No common trading dates across the three series")
     return aligned, len(wide) - len(aligned)
+
+
+def daily_returns(prices: pd.DataFrame):
+    return prices.pct_change(fill_method=None).iloc[1:]
+
+
+def base_100(prices: pd.DataFrame):
+    if prices.empty:
+        raise ValueError("Prices cannot be empty")
+    first_prices = prices.iloc[0]
+    if (first_prices <= 0).any():
+        raise ValueError("Initial prices must be positive")
+    return prices / first_prices * 100
+
+
+def cumulative_returns(prices: pd.DataFrame):
+    return base_100(prices) - 100
+
+
+def total_return(prices: pd.DataFrame):
+    return cumulative_returns(prices).iloc[-1]
