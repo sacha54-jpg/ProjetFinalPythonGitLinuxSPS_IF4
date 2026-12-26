@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from config import DEFAULT_PERIOD, YAHOO_SYMBOLS
 from data.schema import CANONICAL_COLUMNS
 
 YAHOO_COLUMNS = {
@@ -39,3 +40,15 @@ def normalize_yahoo_frame(raw: pd.DataFrame, ticker: str) -> pd.DataFrame:
     frame = frame[CANONICAL_COLUMNS].sort_values("date").reset_index(drop=True)
     frame.columns.name = None
     return frame
+
+
+def fetch_yahoo_prices(ticker: str, period: str = DEFAULT_PERIOD) -> pd.DataFrame:
+    """Download daily prices for a canonical ticker (ABNB, MAR or NDX)."""
+    import yfinance as yf  # imported here so that the other modules do not depend on it
+
+    symbol = YAHOO_SYMBOLS[ticker]
+    try:
+        raw = yf.download(symbol, period=period, interval="1d", auto_adjust=False, progress=False)
+    except Exception as exc:
+        raise ProviderError(f"Yahoo download failed for {ticker}: {exc}") from exc
+    return normalize_yahoo_frame(raw, ticker)
