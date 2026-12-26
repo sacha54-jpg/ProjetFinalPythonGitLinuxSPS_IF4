@@ -6,10 +6,11 @@ from analytics.comparison import (
     base_100,
     cumulative_returns,
     daily_returns,
+    relative_performance,
     to_wide_prices,
     total_return,
 )
-from config import TICKERS
+from config import BENCHMARK, TICKERS
 
 
 def test_align_prices_keeps_common_dates(misaligned_long):
@@ -74,3 +75,20 @@ def test_cumulative_returns(wide_prices):
 def test_total_return(wide_prices):
     result = total_return(wide_prices)
     assert result.to_dict() == pytest.approx({"ABNB": 21, "MAR": 20, "NDX": 5})
+
+
+def test_relative_performance(wide_prices):
+    result = relative_performance(wide_prices, BENCHMARK)
+    assert list(result.columns) == ["ABNB", "MAR"]
+    assert (result.iloc[0] == 0).all()
+    assert result.iloc[-1].to_dict() == pytest.approx({"ABNB": 16, "MAR": 15})
+
+
+def test_relative_underperformance():
+    prices = pd.DataFrame(
+        [[100.0, 50.0, 200.0], [105.0, 45.0, 220.0]],
+        index=pd.to_datetime(["2026-01-02", "2026-01-05"]),
+        columns=TICKERS,
+    )
+    result = relative_performance(prices, BENCHMARK)
+    assert result.iloc[-1].to_dict() == pytest.approx({"ABNB": -5, "MAR": -20})

@@ -36,3 +36,9 @@ def cumulative_returns(prices: pd.DataFrame):
 
 def total_return(prices: pd.DataFrame):
     return cumulative_returns(prices).iloc[-1]
+
+
+def relative_performance(prices: pd.DataFrame, benchmark: str):
+    returns = cumulative_returns(prices)
+    instruments = returns.drop(columns=benchmark)
+    return instruments.sub(returns[benchmark], axis="index")
