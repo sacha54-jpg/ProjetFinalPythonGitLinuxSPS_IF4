@@ -6,6 +6,7 @@ from analytics.comparison import (
     base_100,
     cumulative_returns,
     daily_returns,
+    filter_period,
     relative_performance,
     to_wide_prices,
     total_return,
@@ -92,3 +93,36 @@ def test_relative_underperformance():
     )
     result = relative_performance(prices, BENCHMARK)
     assert result.iloc[-1].to_dict() == pytest.approx({"ABNB": -5, "MAR": -20})
+
+
+@pytest.fixture
+def period_prices():
+    dates = pd.bdate_range("2023-05-01", "2024-05-31")
+    dates = dates.drop(pd.Timestamp("2024-01-01"))
+    return pd.DataFrame(50.0, index=dates, columns=TICKERS)
+
+
+@pytest.mark.parametrize(
+    ("period", "first_date"),
+    [
+        ("1M", "2024-04-30"),
+        ("3M", "2024-02-29"),
+        ("6M", "2023-11-30"),
+        ("YTD", "2024-01-02"),
+        ("1Y", "2023-05-31"),
+    ],
+)
+def test_filter_period(period_prices, period, first_date):
+    result = filter_period(period_prices, period)
+    expected = period_prices.loc[first_date:]
+    pd.testing.assert_frame_equal(result, expected)
+
+
+def test_filter_period_unknown(period_prices):
+    with pytest.raises(ValueError):
+        filter_period(period_prices, "2M")
+
+
+def test_filter_period_empty():
+    with pytest.raises(ValueError):
+        filter_period(pd.DataFrame(columns=TICKERS), "1M")
