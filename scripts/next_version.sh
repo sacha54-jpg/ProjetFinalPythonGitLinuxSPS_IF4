@@ -1,33 +1,69 @@
 #!/usr/bin/env bash
-# Print the next SemVer tag from the commits merged since the last tag.
-# Breaking change (feat!:) -> major, feat: -> minor, fix: -> patch, otherwise nothing.
-set -euo pipefail
+# Compute the next SemVer version from the commits merged since the last tag.
+# In GitHub Actions, the result is written to $GITHUB_OUTPUT as next=<version>.
 
-last_tag="$(git for-each-ref --count=1 --sort=-version:refname \
-  --format='%(refname:short)' 'refs/tags/v[0-9]*')"
+# Highest version tag, or v0.0.0 when there is none yet.
+last_tag() {
+  local tag
+  tag="$(git for-each-ref --count=1 --sort=-version:refname \
+    --format='%(refname:short)' 'refs/tags/v[0-9]*')"
+  echo "${tag:-v0.0.0}"
+}
 
-if [[ -n "$last_tag" ]]; then
-  range="${last_tag}..HEAD"
-else
-  last_tag="v0.0.0"
-  range="HEAD"
-fi
+# Commit messages (title and body) of main since a given tag.
+commits_since() {
+  if [[ "$1" == "v0.0.0" ]]; then
+    git log --first-parent --format='%s%n%b'
+  else
+    git log --first-parent --format='%s%n%b' "$1..HEAD"
+  fi
+}
 
-if [[ ! "$last_tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-  echo "Last tag is not a SemVer tag: $last_tag" >&2
-  exit 1
-fi
-major="${BASH_REMATCH[1]}"
-minor="${BASH_REMATCH[2]}"
-patch="${BASH_REMATCH[3]}"
+# Read commit messages on stdin and print major, minor, patch or none.
+bump_type() {
+  local messages
+  messages="$(cat)"
+  if grep -qE '^[a-z]+(\([^)]*\))?!:|^BREAKING CHANGE:' <<< "$messages"; then
+    echo major
+  elif grep -qE '^feat(\([^)]*\))?:' <<< "$messages"; then
+    echo minor
+  elif grep -qE '^fix(\([^)]*\))?:' <<< "$messages"; then
+    echo patch
+  else
+    echo none
+  fi
+}
 
-# One line per merge on main: the squash commit title, which is the PR title.
-titles="$(git log --first-parent --format=%s "$range")"
+# next_version v1.4.2 minor -> v1.5.0
+next_version() {
+  local major minor patch
+  IFS=. read -r major minor patch <<< "${1#v}"
+  case "$2" in
+    major) echo "v$((major + 1)).0.0" ;;
+    minor) echo "v${major}.$((minor + 1)).0" ;;
+    patch) echo "v${major}.${minor}.$((patch + 1))" ;;
+  esac
+}
 
-if grep -qE '^[a-z]+(\([^)]*\))?!:' <<< "$titles"; then
-  echo "v$((major + 1)).0.0"
-elif grep -qE '^feat(\([^)]*\))?:' <<< "$titles"; then
-  echo "v${major}.$((minor + 1)).0"
-elif grep -qE '^fix(\([^)]*\))?:' <<< "$titles"; then
-  echo "v${major}.${minor}.$((patch + 1))"
+main() {
+  local last bump next
+  last="$(last_tag)"
+  bump="$(commits_since "$last" | bump_type)"
+
+  if [[ "$bump" == "none" ]]; then
+    echo "No feat or fix since $last: no release."
+    return 0
+  fi
+
+  next="$(next_version "$last" "$bump")"
+  echo "$last -> $next ($bump)"
+  if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    echo "next=$next" >> "$GITHUB_OUTPUT"
+  fi
+}
+
+# Run main only when the script is executed, not when it is sourced to test its functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  set -euo pipefail
+  main "$@"
 fi
