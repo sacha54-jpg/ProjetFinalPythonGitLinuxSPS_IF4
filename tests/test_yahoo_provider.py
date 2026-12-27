@@ -56,3 +56,10 @@ def test_download_failure_raises_provider_error(monkeypatch):
 
     with pytest.raises(ProviderError):
         fetch_yahoo_prices("NDX")
+
+
+def test_missing_price_column_raises_provider_error():
+    raw = make_yahoo_frame().drop(columns="Open", level=0)
+
+    with pytest.raises(ProviderError):
+        normalize_yahoo_frame(raw, "NDX")

@@ -30,8 +30,11 @@ def normalize_yahoo_frame(raw: pd.DataFrame, ticker: str) -> pd.DataFrame:
         frame.columns = frame.columns.get_level_values(0)
     frame = frame.rename(columns=YAHOO_COLUMNS)
 
-    if "adj_close" not in frame.columns:
+    missing = [name for name in YAHOO_COLUMNS.values() if name not in frame.columns]
+    if missing == ["adj_close"]:
         frame["adj_close"] = frame["close"]
+    elif missing:
+        raise ProviderError(f"Missing Yahoo columns for {ticker}: {', '.join(missing)}")
 
     frame["date"] = pd.to_datetime(frame.index).tz_localize(None).normalize()
     frame["ticker"] = ticker
