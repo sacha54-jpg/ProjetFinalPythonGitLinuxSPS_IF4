@@ -42,3 +42,16 @@ data/sample/       dated offline Yahoo snapshot
 | `NDX` | `^NDX` | NASDAQ-100 index | Nasdaq index |
 
 Source: Yahoo Finance (`yfinance`), one rolling year, daily data. Details and limitations in the project scope.
+
+## Versioning
+
+Every merge into `main` runs [release.yml](.github/workflows/release.yml): the CI runs again, then [next_version.sh](scripts/next_version.sh) computes the next [SemVer](https://semver.org) version from the commits merged since the last tag. When there is a new version, the workflow creates an annotated tag and a GitHub Release.
+
+| Commit on `main` (PR title) | Version change | Example |
+|---|---|---|
+| `feat!:` or `BREAKING CHANGE:` in the body | major | `v0.1.0` → `v1.0.0` |
+| `feat:` | minor | `v0.1.0` → `v0.2.0` |
+| `fix:` | patch | `v0.1.0` → `v0.1.1` |
+| `docs:`, `ci:`, `test:`, `chore:` | none | no tag |
+
+The workflow uses `fetch-depth: 0` because a default checkout only downloads the last commit: without the full history and the tags, the script could not find the last version or the commits merged since then.
