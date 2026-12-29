@@ -68,6 +68,7 @@ def test_next_version(bump, expected):
 def test_first_version_without_any_tag(tmp_path):
     repo = Repository(tmp_path)
     repo.commit("feat: first feature (#1)")
+    repo.commit("ci: add release workflow (#2)")
     assert repo.github_output() == "next=v0.1.0"
 
 
