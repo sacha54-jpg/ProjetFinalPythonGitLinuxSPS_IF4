@@ -8,7 +8,15 @@ from dash import Dash, Input, Output, dcc, html
 
 from analytics.comparison import base_100, cumulative_returns, filter_period, relative_performance
 from analytics.summary import build_kpi_table
-from config import BENCHMARK, FREQUENCY, INSTRUMENT_A, INSTRUMENT_B, LABELS, TICKERS
+from config import (
+    BENCHMARK,
+    FREQUENCY,
+    INSTRUMENT_A,
+    INSTRUMENT_B,
+    LABELS,
+    TICKERS,
+    TRADING_DAYS_PER_YEAR,
+)
 from data.pipeline import load_market_data
 
 COLORS = {"ABNB": "#FF5A5F", "MAR": "#1F4E9A", "NDX": "#555555"}
@@ -123,14 +131,21 @@ def empty_chart(message):
 
 def build_figure(market, period, metric, selected):
     """Calculate the metric on common dates before choosing which lines to show."""
-    if not selected:
-        return empty_chart("Select at least one series.")
     if metric not in METRICS:
         raise ValueError(f"Unknown metric: {metric}")
 
+    if metric == "relative":
+        selected = [ticker for ticker in (selected or []) if ticker != BENCHMARK]
+        if not selected:
+            return empty_chart("Select at least one stock (ABNB or MAR) to compare with the index.")
+    elif not selected:
+        return empty_chart("Select at least one series.")
+
     prices = period_prices(market, period)
     if len(prices) < 2:
-        return empty_chart("Not enough common dates to plot this period.")
+        if len(market.prices) >= 2:
+            return empty_chart(f"Not enough common dates for {period}. Try a longer period.")
+        return empty_chart("Not enough data. The chart needs at least two common trading dates.")
 
     if metric == "base100":
         values = base_100(prices)
@@ -138,9 +153,6 @@ def build_figure(market, period, metric, selected):
         values = cumulative_returns(prices)
     else:
         values = relative_performance(prices, BENCHMARK)
-        selected = [ticker for ticker in selected if ticker != BENCHMARK]
-        if not selected:
-            return empty_chart("Select ABNB or MAR to compare with the NASDAQ-100.")
 
     figure = go.Figure()
     unit = {"base100": "", "cumulative": "%", "relative": " pts"}[metric]
@@ -235,6 +247,36 @@ def kpi_table(records):
     )
 
 
+def calculation_notes():
+    """Explain how to read the chart and the risk indicators."""
+    return html.Footer(
+        [
+            html.H2(
+                "Calculation assumptions",
+                style={"fontSize": "15px", "color": "#142b47", "margin": "0 0 4px"},
+            ),
+            html.Div(
+                "Simple returns use adjusted closing prices on common trading dates. "
+                "The gap is the stock's cumulative return minus the index return, "
+                "in percentage points."
+            ),
+            html.Div(
+                "The first common close sets the base at 100. YTD starts at the first common "
+                "close of the year and excludes that day's return."
+            ),
+            html.Div(
+                f"The {LABELS[BENCHMARK]} is a price index that excludes dividends. "
+                "Marriott's adjusted prices include dividends, which can slightly increase its gap."
+            ),
+            html.Div(
+                f"Volatility and Sharpe use {TRADING_DAYS_PER_YEAR} trading days per year. "
+                "Sharpe assumes a 0% risk-free rate. A dash means the value is undefined."
+            ),
+        ],
+        style={"marginTop": "16px", "fontSize": "13px", "color": "#526781"},
+    )
+
+
 def create_app(market=None, error=None):
     """Build the dashboard or show why the data could not be loaded"""
     app = Dash(__name__, title="MarketPulse")
@@ -284,11 +326,7 @@ def create_app(market=None, error=None):
                 id="kpi",
                 style={"overflowX": "auto", "border": "1px solid #dce4ec", "borderRadius": "10px"},
             ),
-            html.P(
-                "The first common close sets the base at 100. The gap is the stock's cumulative "
-                "return minus the NASDAQ-100 return, in percentage points.",
-                style={"fontSize": "14px", "color": "#526781"},
-            ),
+            calculation_notes(),
         ],
         style=PAGE,
     )

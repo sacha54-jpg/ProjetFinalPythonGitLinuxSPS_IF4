@@ -74,8 +74,9 @@ def test_relative_gap_uses_hidden_index(market, wide_prices):
     assert figure.data[0].y[-1] == pytest.approx(15)
 
 
-def test_relative_gap_requires_a_stock(market):
-    figure, message = build_figure(market, "1Y", "relative", ["NDX"])
+@pytest.mark.parametrize("selected", [["NDX"], []])
+def test_relative_gap_requires_a_stock(market, selected):
+    figure, message = build_figure(market, "1Y", "relative", selected)
     assert not figure.data
     assert "ABNB or MAR" in message
 
@@ -92,6 +93,25 @@ def test_short_period(market, count):
     figure, message = build_figure(short, "1Y", "base100", list(TICKERS))
     assert not figure.data
     assert "Not enough" in message
+
+
+def test_first_trading_day_of_the_year(market, wide_prices):
+    wide_prices.index = pd.to_datetime(["2025-12-29", "2025-12-30", "2025-12-31", "2026-01-02"])
+    market = replace(market, prices=wide_prices)
+    figure, message = build_figure(market, "YTD", "base100", list(TICKERS))
+    assert not figure.data
+    assert "longer period" in message
+    assert kpi_records(market, "YTD") == []
+    assert len(kpi_records(market, "1M")) == 3
+
+
+def test_ytd_starts_at_first_common_close(market, wide_prices):
+    wide_prices.index = pd.to_datetime(["2025-12-31", "2026-01-02", "2026-01-05", "2026-01-06"])
+    market = replace(market, prices=wide_prices)
+    figure, _ = build_figure(market, "YTD", "cumulative", ["ABNB"])
+    # The first close in January is 110. The move from 100 in December is excluded.
+    assert list(figure.data[0].y) == pytest.approx([0, -10, 10])
+    assert kpi_records(market, "YTD")[0]["Return (%)"] == pytest.approx(10)
 
 
 def test_kpi_records_include_all_three_series(market):
