@@ -2,9 +2,11 @@
 
 from dataclasses import replace
 
+import pandas as pd
 import pytest
+from dash import html
 
-from app.dashboard import build_figure, create_app, source_banner
+from app.dashboard import build_figure, create_app, kpi_records, kpi_table, source_banner
 from config import LABELS, TICKERS
 from data.pipeline import load_market_data
 
@@ -90,6 +92,46 @@ def test_short_period(market, count):
     figure, message = build_figure(short, "1Y", "base100", list(TICKERS))
     assert not figure.data
     assert "Not enough" in message
+
+
+def test_kpi_records_include_all_three_series(market):
+    records = kpi_records(market, "3M")
+    assert [row["Ticker"] for row in records] == [LABELS[t] for t in TICKERS]
+    assert records[-1]["Gap vs index (pts)"] == 0
+
+
+def test_kpi_returns_follow_the_selected_period(market, wide_prices):
+    wide_prices.index = pd.to_datetime(["2025-09-10", "2026-01-05", "2026-01-06", "2026-01-07"])
+    market = replace(market, prices=wide_prices)
+    # ABNB starts at 100 over a year and at 110 over three months. Both end at 121.
+    assert kpi_records(market, "1Y")[0]["Return (%)"] == pytest.approx(21)
+    assert kpi_records(market, "3M")[0]["Return (%)"] == pytest.approx(10)
+
+
+def test_kpi_table_matches_chart_gaps(market):
+    records = kpi_records(market, "3M")
+    figure, _ = build_figure(market, "3M", "relative", list(TICKERS))
+    gaps = {row["Ticker"]: row["Gap vs index (pts)"] for row in records}
+    for trace in figure.data:
+        assert gaps[trace.name] == pytest.approx(trace.y[-1], abs=0.005)
+
+
+@pytest.mark.parametrize("count", [0, 1])
+def test_short_period_has_no_kpis(market, count):
+    short = replace(market, prices=market.prices.iloc[:count])
+    assert kpi_records(short, "1Y") == []
+
+
+def test_empty_kpi_table_shows_message():
+    assert "unavailable" in kpi_table([]).children
+
+
+def test_undefined_kpis_are_displayed_as_dashes(market, wide_prices):
+    short = replace(market, prices=wide_prices.iloc[:2])
+    table = kpi_table(kpi_records(short, "1Y"))
+    assert isinstance(table, html.Table)
+    assert "—" in str(table)
+    assert "nan" not in str(table).lower()
 
 
 def test_error_page():

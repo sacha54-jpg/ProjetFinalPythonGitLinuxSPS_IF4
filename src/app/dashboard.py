@@ -1,11 +1,13 @@
 """Dash view of Airbnb and Marriott against the NASDAQ-100"""
 
 import os
+from math import isfinite
 
 import plotly.graph_objects as go
 from dash import Dash, Input, Output, dcc, html
 
 from analytics.comparison import base_100, cumulative_returns, filter_period, relative_performance
+from analytics.summary import build_kpi_table
 from config import BENCHMARK, FREQUENCY, INSTRUMENT_A, INSTRUMENT_B, LABELS, TICKERS
 from data.pipeline import load_market_data
 
@@ -60,16 +62,16 @@ def header(market):
                     "flexWrap": "wrap",
                     "gap": "12px",
                     "borderBottom": "1px solid #dce4ec",
-                    "paddingBottom": "18px",
+                    "paddingBottom": "12px",
                 },
             ),
             html.H1(
                 f"{LABELS[INSTRUMENT_A]} and {LABELS[INSTRUMENT_B]} vs {LABELS[BENCHMARK]}",
-                style={"fontSize": "clamp(21px, 2.2vw, 28px)", "margin": "24px 0 4px"},
+                style={"fontSize": "clamp(21px, 2.2vw, 28px)", "margin": "16px 0 4px"},
             ),
             html.P(
                 f"Adjusted stock prices in USD · NASDAQ-100 in points · {FREQUENCY}",
-                style={"margin": "0 0 24px", "color": "#526781"},
+                style={"margin": "0 0 16px", "color": "#526781"},
             ),
         ]
     )
@@ -100,7 +102,7 @@ def controls():
             "display": "grid",
             "gridTemplateColumns": "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
             "gap": "20px",
-            "marginBottom": "22px",
+            "marginBottom": "16px",
             "fontSize": "15px",
         },
     )
@@ -163,7 +165,7 @@ def build_figure(market, period, metric, selected):
         },
         template="plotly_white",
         hovermode="x unified",
-        height=450,
+        height=400,
         showlegend=True,
         font={"family": "Arial", "color": "#243e59", "size": 13},
         legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": -0.15},
@@ -179,6 +181,58 @@ def build_figure(market, period, metric, selected):
     baseline = 100 if metric == "base100" else 0
     figure.add_hline(y=baseline, line_dash="dot", line_color="#879bb1", layer="below")
     return figure, ""
+
+
+def kpi_records(market, period):
+    """Keep both stocks and the benchmark, even when a line is hidden."""
+    prices = period_prices(market, period)
+    if len(prices) < 2:
+        return []
+
+    table = build_kpi_table(prices, BENCHMARK)
+    return table.rename(index=LABELS).reset_index().to_dict("records")
+
+
+def kpi_table(records):
+    """Display the same indicators and units as the terminal summary."""
+    if not records:
+        return html.P(
+            "KPIs unavailable: not enough dates in this period.",
+            role="status",
+            style={"color": "#914400", "margin": "12px"},
+        )
+
+    columns = [column for column in records[0] if column != "Ticker"]
+    colors = {LABELS[ticker]: COLORS[ticker] for ticker in TICKERS}
+    cell = {"padding": "9px 12px", "textAlign": "right"}
+    first = {**cell, "textAlign": "left", "position": "sticky", "left": 0}
+    header = html.Tr(
+        [
+            html.Th("Series", scope="col", style={**first, "background": "#f0f5fa"}),
+            *[html.Th(column, scope="col", style=cell) for column in columns],
+        ],
+        style={"background": "#f0f5fa", "color": "#38516d", "fontSize": "13px"},
+    )
+    rows = []
+    for record in records:
+        label = record["Ticker"]
+        dot = html.Span("●", style={"color": colors[label], "marginRight": "8px"})
+        cells = [html.Th([dot, label], scope="row", style={**first, "background": "white"})]
+        for column in columns:
+            value = record[column]
+            text = f"{value:.2f}" if value is not None and isfinite(value) else "—"
+            cells.append(html.Td(text, style=cell))
+        rows.append(html.Tr(cells, style={"borderTop": "1px solid #dce4ec"}))
+
+    return html.Table(
+        [html.Thead(header), html.Tbody(rows)],
+        style={
+            "borderCollapse": "collapse",
+            "width": "100%",
+            "fontSize": "14px",
+            "fontVariantNumeric": "tabular-nums",
+        },
+    )
 
 
 def create_app(market=None, error=None):
@@ -225,6 +279,11 @@ def create_app(market=None, error=None):
                     "overflow": "hidden",
                 },
             ),
+            html.H2("Performance and risk", style={"fontSize": "18px", "margin": "16px 0 8px"}),
+            html.Div(
+                id="kpi",
+                style={"overflowX": "auto", "border": "1px solid #dce4ec", "borderRadius": "10px"},
+            ),
             html.P(
                 "The first common close sets the base at 100. The gap is the stock's cumulative "
                 "return minus the NASDAQ-100 return, in percentage points.",
@@ -237,12 +296,14 @@ def create_app(market=None, error=None):
     @app.callback(
         Output("chart", "figure"),
         Output("warning", "children"),
+        Output("kpi", "children"),
         Input("period", "value"),
         Input("metric", "value"),
         Input("series", "value"),
     )
-    def update_chart(period, metric, selected):
-        return build_figure(market, period, metric, selected)
+    def update_dashboard(period, metric, selected):
+        figure, message = build_figure(market, period, metric, selected)
+        return figure, message, kpi_table(kpi_records(market, period))
 
     return app
 
