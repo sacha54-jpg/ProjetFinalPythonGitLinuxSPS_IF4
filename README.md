@@ -46,6 +46,10 @@ In this sample, both stocks beat the index. Airbnb gained more than Marriott, bu
 
 ## Using the dashboard
 
+To reproduce this view with the offline sample, select **1Y**, **Base 100** and all three series.
+
+![MarketPulse dashboard showing Airbnb and Marriott outperforming the NASDAQ-100 over one year, with a performance and risk table below the chart](docs/images/dashboard.png)
+
 - **Period** selects 1M, 3M, 6M, YTD or 1Y. It changes both the chart and the KPI table. The last common date anchors each window.
 - **Metric** switches between base 100, cumulative return and the gap against the index. A base of 110 means a 10% gain. A gap of 5 means the stock beat the index by 5 percentage points.
 - **Series** hides or shows chart lines. The table keeps all three rows. Gap mode plots only stocks and always uses NDX as the benchmark, even when its box is unchecked.

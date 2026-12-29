@@ -56,7 +56,7 @@ The 1M estimate uses 21 daily returns. Stop the server with **Ctrl+C**.
 | [#2 · Project scope and team](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/2) | [#15 · Pin Ruff in CI](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/15#discussion_r5059785287) |
 | [#14 · Repository skeleton](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/14) | [#17 · Starting price for YTD](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/17#discussion_r5061239139) |
 | [#16 · Yahoo Finance provider](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/16) | [#18 · Risk-free rate in the Sharpe ratio](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/18#discussion_r5065583090) |
-| [#21 · Data pipeline, fallback and CLI](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/21) | |
+| [#21 · Data pipeline, fallback and CLI](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/21) | [#24 · Dashboard screenshot in the README](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/24#discussion_r5092097869) |
 
 ### Simon PRIHNENKO (@simprih)
 
