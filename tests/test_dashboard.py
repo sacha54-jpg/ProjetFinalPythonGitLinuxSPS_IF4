@@ -54,3 +54,17 @@ def test_short_period(market, count):
     figure, message = build_figure(short, "1Y", "base100", list(TICKERS))
     assert not figure.data
     assert "Not enough" in message
+
+
+def test_error_page():
+    app = create_app(error="Missing sample")
+    assert "Data unavailable: Missing sample" in str(app.layout)
+
+
+def test_load_error_is_visible(monkeypatch):
+    def fail(source):
+        raise ValueError("No common dates")
+
+    monkeypatch.setattr("app.dashboard.load_market_data", fail)
+    app = create_app()
+    assert "Data unavailable: No common dates" in str(app.layout)

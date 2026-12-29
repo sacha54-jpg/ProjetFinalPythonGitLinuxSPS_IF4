@@ -111,11 +111,21 @@ def build_figure(market, period, metric, selected):
     return figure, ""
 
 
-def create_app(market=None):
-    """Build the page from supplied data or the configured source"""
+def create_app(market=None, error=None):
+    """Build the dashboard or show why the data could not be loaded"""
     app = Dash(__name__, title="MarketPulse")
-    if market is None:
-        market = load_market_data(os.getenv("MARKETPULSE_SOURCE", "yahoo"))
+    if market is None and error is None:
+        try:
+            market = load_market_data(os.getenv("MARKETPULSE_SOURCE", "yahoo"))
+        except Exception as exc:
+            error = str(exc) or type(exc).__name__
+
+    if error is not None:
+        app.layout = html.Main(
+            [html.H1("MarketPulse"), html.P(f"Data unavailable: {error}", role="alert")],
+            style=PAGE,
+        )
+        return app
 
     figure, message = build_figure(market, "1Y", "base100", list(TICKERS))
     app.layout = html.Main(
