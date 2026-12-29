@@ -150,4 +150,7 @@ def create_app(market=None, error=None):
 
 
 if __name__ == "__main__":
-    create_app().run(host="0.0.0.0", port=int(os.getenv("PORT", "8050")))
+    create_app().run(
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=int(os.getenv("PORT", "8050")),
+    )
