@@ -272,6 +272,10 @@ def calculation_notes():
                 f"Volatility and Sharpe use {TRADING_DAYS_PER_YEAR} trading days per year. "
                 "Sharpe assumes a 0% risk-free rate. A dash means the value is undefined."
             ),
+            html.Div(
+                "Over short periods, a few daily returns can have a large effect on "
+                "annualised volatility and the Sharpe ratio."
+            ),
         ],
         style={"marginTop": "16px", "fontSize": "13px", "color": "#526781"},
     )

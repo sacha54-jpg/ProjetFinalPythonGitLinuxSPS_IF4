@@ -22,6 +22,14 @@ def test_dashboard_has_layout(market):
     assert "OFFLINE SAMPLE" in str(app.layout)
 
 
+def test_short_period_warning_below_kpis(market):
+    layout = create_app(market=market).layout
+    footer = next(child for child in layout.children if isinstance(child, html.Footer))
+    assert layout.children.index(footer) > layout.children.index(layout["kpi"])
+    assert "Over short periods" in str(footer)
+    assert "annualised volatility and the Sharpe ratio" in str(footer)
+
+
 def test_control_defaults(market):
     layout = create_app(market=market).layout
     assert layout["period"].value == "1Y"
