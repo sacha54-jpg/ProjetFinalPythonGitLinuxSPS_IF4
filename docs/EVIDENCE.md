@@ -47,7 +47,7 @@ The 1M estimate uses 21 daily returns. Stop the server with **Ctrl+C**.
 | [#17 · Alignment, base 100 and returns](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/17) | [#2 · Backlog numbering, dividends and initial CI](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/2#pullrequestreview-6431079402) |
 | [#22 · Dashboard and chart](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/22) | [#19 · Dates common to all three series](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/19#discussion_r5062967652) |
 | [#23 · Controls, KPI table and warnings](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/23) | [#20 · First release after a CI commit](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/20#discussion_r5084641184) |
-| [Submission PR for issue #13](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pulls?q=is%3Apr+head%3Adocs%2Fissue-13-release-docs) | [#21 · Fallback when one ticker fails](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/21#discussion_r5084603588) |
+| [#24 · Final documentation and release](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/24) | [#21 · Fallback when one ticker fails](https://github.com/sacha54-jpg/ProjetFinalPythonGitLinuxSPS_IF4/pull/21#discussion_r5084603588) |
 
 ### Pierre RANCON (@Pierre-gfp)
 
