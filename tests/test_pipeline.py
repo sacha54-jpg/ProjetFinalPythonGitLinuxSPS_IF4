@@ -45,3 +45,18 @@ def test_sample_source_is_never_live():
 def test_unknown_source_raises():
     with pytest.raises(ValueError):
         pipeline.load_market_data("bloomberg")
+
+
+def test_one_failing_ticker_uses_the_sample_for_all_three(monkeypatch, misaligned_long):
+    def fetch_without_mar(ticker, period):
+        if ticker == "MAR":
+            raise ProviderError("no data for MAR")
+        return misaligned_long[misaligned_long["ticker"] == ticker]
+
+    monkeypatch.setattr(pipeline, "fetch_yahoo_prices", fetch_without_mar)
+
+    market = pipeline.load_market_data("yahoo")
+
+    sample = pipeline.load_market_data("sample")
+    assert not market.is_live
+    pd.testing.assert_frame_equal(market.prices, sample.prices)
