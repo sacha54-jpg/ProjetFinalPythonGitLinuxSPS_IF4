@@ -3,13 +3,18 @@
 import os
 
 import plotly.graph_objects as go
-from dash import Dash, dcc, html
+from dash import Dash, Input, Output, dcc, html
 
-from analytics.comparison import base_100, filter_period
+from analytics.comparison import base_100, cumulative_returns, filter_period, relative_performance
 from config import BENCHMARK, FREQUENCY, INSTRUMENT_A, INSTRUMENT_B, LABELS, TICKERS
 from data.pipeline import load_market_data
 
 COLORS = {"ABNB": "#FF5A5F", "MAR": "#1F4E9A", "NDX": "#555555"}
+METRICS = {
+    "base100": "Base 100",
+    "cumulative": "Cumulative return (%)",
+    "relative": "Gap vs NASDAQ-100 (pts)",
+}
 PAGE = {
     "maxWidth": "1120px",
     "margin": "0 auto",
@@ -43,8 +48,7 @@ def period_prices(market, period):
 
 
 def header(market):
-    """Describe the instruments and the common trading dates"""
-    prices = period_prices(market, "1Y")
+    """Keep the source and frequency visible for every period."""
     return html.Header(
         [
             html.Div(
@@ -64,26 +68,80 @@ def header(market):
                 style={"fontSize": "clamp(21px, 2.2vw, 28px)", "margin": "24px 0 4px"},
             ),
             html.P(
-                f"1 year · {len(prices)} common dates · {FREQUENCY} · adjusted close prices in USD",
+                f"Adjusted stock prices in USD · NASDAQ-100 in points · {FREQUENCY}",
                 style={"margin": "0 0 24px", "color": "#526781"},
             ),
         ]
     )
 
 
-def build_figure(market, period, metric, selected):
-    """Rebase the selected series on their first common close in the period"""
+def controls():
+    """Start with all three series in base 100 over one year."""
+    period = dcc.RadioItems(
+        id="period", options=["1M", "3M", "6M", "YTD", "1Y"], value="1Y", inline=True
+    )
+    metric = dcc.Dropdown(
+        id="metric",
+        options=[{"label": label, "value": key} for key, label in METRICS.items()],
+        value="base100",
+        clearable=False,
+        searchable=False,
+    )
+    series = dcc.Checklist(id="series", options=list(TICKERS), value=list(TICKERS), inline=True)
+    return html.Div(
+        [
+            html.Fieldset(
+                [html.Legend(label, style={"fontWeight": "bold", "marginBottom": "8px"}), control],
+                style={"border": "none", "margin": 0, "padding": 0, "minWidth": 0},
+            )
+            for label, control in [("Period", period), ("Metric", metric), ("Series", series)]
+        ],
+        style={
+            "display": "grid",
+            "gridTemplateColumns": "repeat(auto-fit, minmax(min(100%, 290px), 1fr))",
+            "gap": "20px",
+            "marginBottom": "22px",
+            "fontSize": "15px",
+        },
+    )
+
+
+def empty_chart(message):
+    """Leave space for the warning without showing unrelated axis values."""
     figure = go.Figure()
+    figure.update_layout(
+        template="plotly_white",
+        height=110,
+        margin={"l": 0, "r": 0, "t": 0, "b": 0},
+        xaxis_visible=False,
+        yaxis_visible=False,
+    )
+    return figure, message
+
+
+def build_figure(market, period, metric, selected):
+    """Calculate the metric on common dates before choosing which lines to show."""
     if not selected:
-        return figure, "Select at least one series."
-    if metric != "base100":
+        return empty_chart("Select at least one series.")
+    if metric not in METRICS:
         raise ValueError(f"Unknown metric: {metric}")
 
     prices = period_prices(market, period)
     if len(prices) < 2:
-        return figure, "Not enough common dates to plot this period"
+        return empty_chart("Not enough common dates to plot this period.")
 
-    values = base_100(prices)
+    if metric == "base100":
+        values = base_100(prices)
+    elif metric == "cumulative":
+        values = cumulative_returns(prices)
+    else:
+        values = relative_performance(prices, BENCHMARK)
+        selected = [ticker for ticker in selected if ticker != BENCHMARK]
+        if not selected:
+            return empty_chart("Select ABNB or MAR to compare with the NASDAQ-100.")
+
+    figure = go.Figure()
+    unit = {"base100": "", "cumulative": "%", "relative": " pts"}[metric]
     for ticker in selected:
         figure.add_trace(
             go.Scatter(
@@ -92,22 +150,34 @@ def build_figure(market, period, metric, selected):
                 name=LABELS[ticker],
                 mode="lines",
                 line={"color": COLORS[ticker], "width": 3 if ticker == BENCHMARK else 2},
-                hovertemplate=ticker + "  %{y:.2f}<extra></extra>",
+                hovertemplate=ticker + "  %{y:.2f}" + unit + "<extra></extra>",
             )
         )
 
     start, end = values.index[0], values.index[-1]
+    dates = f"{start:%d %b %Y} – {end:%d %b %Y} · {len(prices)} common dates"
     figure.update_layout(
-        title={"text": f"Base 100 · {start:%d %b %Y} – {end:%d %b %Y}", "font": {"size": 16}},
+        title={
+            "text": f"<b>{METRICS[metric]}</b><br><span style='font-size:13px'>{dates}</span>",
+            "font": {"size": 16},
+        },
         template="plotly_white",
         hovermode="x unified",
+        height=450,
+        showlegend=True,
         font={"family": "Arial", "color": "#243e59", "size": 13},
         legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": -0.15},
-        margin={"l": 48, "r": 24, "t": 72, "b": 70},
-        xaxis={"showgrid": False, "nticks": 8, "tickformat": "%b '%y", "hoverformat": "%d %b %Y"},
-        yaxis={"gridcolor": "#e6edf3"},
+        margin={"l": 56, "r": 26, "t": 86, "b": 70},
+        xaxis={
+            "showgrid": False,
+            "nticks": 8,
+            "tickformat": "%d %b" if (end - start).days <= 93 else "%b '%y",
+            "hoverformat": "%d %b %Y",
+        },
+        yaxis={"gridcolor": "#e6edf3", "ticksuffix": unit, "automargin": True, "zeroline": False},
     )
-    figure.add_hline(y=100, line_dash="dot", line_color="#879bb1", layer="below")
+    baseline = 100 if metric == "base100" else 0
+    figure.add_hline(y=baseline, line_dash="dot", line_color="#879bb1", layer="below")
     return figure, ""
 
 
@@ -127,25 +197,53 @@ def create_app(market=None, error=None):
         )
         return app
 
-    figure, message = build_figure(market, "1Y", "base100", list(TICKERS))
     app.layout = html.Main(
         [
             header(market),
-            html.Div(message, id="warning", role="status"),
-            dcc.Graph(
-                id="chart",
-                figure=figure,
-                config={"displaylogo": False},
-                style={"border": "1px solid #dce4ec", "borderRadius": "10px", "overflow": "hidden"},
+            controls(),
+            html.Div(
+                [
+                    dcc.Graph(id="chart", config={"displaylogo": False}),
+                    html.Div(
+                        id="warning",
+                        role="status",
+                        style={
+                            "position": "absolute",
+                            "inset": 0,
+                            "display": "grid",
+                            "placeItems": "center",
+                            "pointerEvents": "none",
+                            "color": "#914400",
+                            "textAlign": "center",
+                        },
+                    ),
+                ],
+                style={
+                    "position": "relative",
+                    "border": "1px solid #dce4ec",
+                    "borderRadius": "10px",
+                    "overflow": "hidden",
+                },
             ),
             html.P(
-                "All series start at 100 on the first common trading day. "
-                "A value of 110 represents a 10% gain since that close.",
+                "The first common close sets the base at 100. The gap is the stock's cumulative "
+                "return minus the NASDAQ-100 return, in percentage points.",
                 style={"fontSize": "14px", "color": "#526781"},
             ),
         ],
         style=PAGE,
     )
+
+    @app.callback(
+        Output("chart", "figure"),
+        Output("warning", "children"),
+        Input("period", "value"),
+        Input("metric", "value"),
+        Input("series", "value"),
+    )
+    def update_chart(period, metric, selected):
+        return build_figure(market, period, metric, selected)
+
     return app
 
 

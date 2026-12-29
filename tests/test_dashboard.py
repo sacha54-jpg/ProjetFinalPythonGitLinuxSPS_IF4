@@ -20,6 +20,13 @@ def test_dashboard_has_layout(market):
     assert "OFFLINE SAMPLE" in str(app.layout)
 
 
+def test_control_defaults(market):
+    layout = create_app(market=market).layout
+    assert layout["period"].value == "1Y"
+    assert layout["metric"].value == "base100"
+    assert layout["series"].value == list(TICKERS)
+
+
 def test_banner_shows_fallback_message(market):
     fallback = replace(market, messages=["Yahoo unavailable"])
     banner = source_banner(fallback)
@@ -40,6 +47,35 @@ def test_selection_and_period(market):
     assert len(figure.data) == 1
     assert len(figure.data[0].x) < len(market.prices)
     assert figure.data[0].y[0] == pytest.approx(100)
+
+
+def test_cumulative_return_in_percent(market, wide_prices):
+    market = replace(market, prices=wide_prices)
+    figure, message = build_figure(market, "1Y", "cumulative", ["ABNB"])
+    assert message == ""
+    assert list(figure.data[0].y) == pytest.approx([0, 10, -1, 21])
+
+
+def test_relative_gap_excludes_the_index(market, wide_prices):
+    market = replace(market, prices=wide_prices)
+    figure, message = build_figure(market, "1Y", "relative", list(TICKERS))
+    assert message == ""
+    assert [trace.name for trace in figure.data] == [LABELS["ABNB"], LABELS["MAR"]]
+    assert [trace.y[-1] for trace in figure.data] == pytest.approx([16, 15])
+    assert figure.layout.shapes[0].y0 == 0
+
+
+def test_relative_gap_uses_hidden_index(market, wide_prices):
+    market = replace(market, prices=wide_prices)
+    figure, _ = build_figure(market, "1Y", "relative", ["MAR"])
+    assert len(figure.data) == 1
+    assert figure.data[0].y[-1] == pytest.approx(15)
+
+
+def test_relative_gap_requires_a_stock(market):
+    figure, message = build_figure(market, "1Y", "relative", ["NDX"])
+    assert not figure.data
+    assert "ABNB or MAR" in message
 
 
 def test_empty_selection(market):
