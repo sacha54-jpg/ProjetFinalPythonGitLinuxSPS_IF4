@@ -1,13 +1,15 @@
-"""Dash view of Airbnb and Marriott against the NASDAQ-100."""
+"""Dash view of Airbnb and Marriott against the NASDAQ-100"""
 
 import os
 
-from dash import Dash, html
+import plotly.graph_objects as go
+from dash import Dash, dcc, html
 
-from analytics.comparison import filter_period
-from config import BENCHMARK, FREQUENCY, INSTRUMENT_A, INSTRUMENT_B, LABELS
+from analytics.comparison import base_100, filter_period
+from config import BENCHMARK, FREQUENCY, INSTRUMENT_A, INSTRUMENT_B, LABELS, TICKERS
 from data.pipeline import load_market_data
 
+COLORS = {"ABNB": "#FF5A5F", "MAR": "#1F4E9A", "NDX": "#555555"}
 PAGE = {
     "maxWidth": "1120px",
     "margin": "0 auto",
@@ -33,11 +35,16 @@ def source_banner(market):
     )
 
 
+def period_prices(market, period):
+    """Allow an empty frame so the chart can show a warning"""
+    if market.prices.empty:
+        return market.prices
+    return filter_period(market.prices, period)
+
+
 def header(market):
     """Describe the instruments and the common trading dates"""
-    prices = market.prices
-    if not prices.empty:
-        prices = filter_period(prices, "1Y")
+    prices = period_prices(market, "1Y")
     return html.Header(
         [
             html.Div(
@@ -64,12 +71,71 @@ def header(market):
     )
 
 
+def build_figure(market, period, metric, selected):
+    """Rebase the selected series on their first common close in the period"""
+    figure = go.Figure()
+    if not selected:
+        return figure, "Select at least one series."
+    if metric != "base100":
+        raise ValueError(f"Unknown metric: {metric}")
+
+    prices = period_prices(market, period)
+    if len(prices) < 2:
+        return figure, "Not enough common dates to plot this period"
+
+    values = base_100(prices)
+    for ticker in selected:
+        figure.add_trace(
+            go.Scatter(
+                x=values.index,
+                y=values[ticker],
+                name=LABELS[ticker],
+                mode="lines",
+                line={"color": COLORS[ticker], "width": 3 if ticker == BENCHMARK else 2},
+                hovertemplate=ticker + "  %{y:.2f}<extra></extra>",
+            )
+        )
+
+    start, end = values.index[0], values.index[-1]
+    figure.update_layout(
+        title={"text": f"Base 100 · {start:%d %b %Y} – {end:%d %b %Y}", "font": {"size": 16}},
+        template="plotly_white",
+        hovermode="x unified",
+        font={"family": "Arial", "color": "#243e59", "size": 13},
+        legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": -0.15},
+        margin={"l": 48, "r": 24, "t": 72, "b": 70},
+        xaxis={"showgrid": False, "nticks": 8, "tickformat": "%b '%y", "hoverformat": "%d %b %Y"},
+        yaxis={"gridcolor": "#e6edf3"},
+    )
+    figure.add_hline(y=100, line_dash="dot", line_color="#879bb1", layer="below")
+    return figure, ""
+
+
 def create_app(market=None):
     """Build the page from supplied data or the configured source"""
     app = Dash(__name__, title="MarketPulse")
     if market is None:
         market = load_market_data(os.getenv("MARKETPULSE_SOURCE", "yahoo"))
-    app.layout = html.Main([header(market)], style=PAGE)
+
+    figure, message = build_figure(market, "1Y", "base100", list(TICKERS))
+    app.layout = html.Main(
+        [
+            header(market),
+            html.Div(message, id="warning", role="status"),
+            dcc.Graph(
+                id="chart",
+                figure=figure,
+                config={"displaylogo": False},
+                style={"border": "1px solid #dce4ec", "borderRadius": "10px", "overflow": "hidden"},
+            ),
+            html.P(
+                "All series start at 100 on the first common trading day. "
+                "A value of 110 represents a 10% gain since that close.",
+                style={"fontSize": "14px", "color": "#526781"},
+            ),
+        ],
+        style=PAGE,
+    )
     return app
 
 
